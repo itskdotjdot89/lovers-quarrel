@@ -53,6 +53,68 @@ export type Database = {
           },
         ]
       }
+      album_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          storage_path: string
+          user_id?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      answer_history: {
+        Row: {
+          answer: string
+          card_id: string
+          created_at: string
+          deck_id: string | null
+          id: string
+          player_name: string | null
+          question: string
+          subtype: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          card_id: string
+          created_at?: string
+          deck_id?: string | null
+          id?: string
+          player_name?: string | null
+          question: string
+          subtype?: string | null
+          user_id?: string
+        }
+        Update: {
+          answer?: string
+          card_id?: string
+          created_at?: string
+          deck_id?: string | null
+          id?: string
+          player_name?: string | null
+          question?: string
+          subtype?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       card_responses: {
         Row: {
           audio_url: string | null
@@ -118,6 +180,124 @@ export type Database = {
           spice?: string
           subtype?: string
           text?: string
+        }
+        Relationships: []
+      }
+      couples: {
+        Row: {
+          created_at: string
+          id: string
+          invite_code: string
+          linked_at: string | null
+          name_a: string | null
+          name_b: string | null
+          user_a: string
+          user_b: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          invite_code?: string
+          linked_at?: string | null
+          name_a?: string | null
+          name_b?: string | null
+          user_a?: string
+          user_b?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invite_code?: string
+          linked_at?: string | null
+          name_a?: string | null
+          name_b?: string | null
+          user_a?: string
+          user_b?: string | null
+        }
+        Relationships: []
+      }
+      daily_answers: {
+        Row: {
+          answer: string
+          card_index: number
+          created_at: string
+          day: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          card_index: number
+          created_at?: string
+          day: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          answer?: string
+          card_index?: number
+          created_at?: string
+          day?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      desire_answers: {
+        Row: {
+          answer: string
+          item_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          item_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          answer?: string
+          item_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      diary_entries: {
+        Row: {
+          author_name: string | null
+          body: string
+          created_at: string
+          entry_date: string
+          id: string
+          mood: string
+          prompt: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_name?: string | null
+          body: string
+          created_at?: string
+          entry_date?: string
+          id?: string
+          mood: string
+          prompt?: string | null
+          user_id?: string
+        }
+        Update: {
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          entry_date?: string
+          id?: string
+          mood?: string
+          prompt?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -235,6 +415,31 @@ export type Database = {
           email?: string
           id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      saved_date_ideas: {
+        Row: {
+          created_at: string
+          id: string
+          idea: NonNullable<Json>
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          idea: NonNullable<Json>
+          title: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          idea?: NonNullable<Json>
+          title?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -439,9 +644,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answered_daily: { Args: { _day: string }; Returns: boolean }
+      desire_matches: { Args: Record<PropertyKey, never>; Returns: string[] }
       is_session_participant: {
         Args: { _session_id: string; _user_id: string }
         Returns: boolean
+      }
+      join_couple: { Args: { _code: string; _name?: string }; Returns: string }
+      my_partner_id: { Args: Record<PropertyKey, never>; Returns: string }
+      partner_daily_locked: { Args: { _day: string }; Returns: boolean }
+      partner_desire_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
     }
     Enums: {
