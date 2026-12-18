@@ -57,6 +57,7 @@ Structure your response:
 1. **Emotional Tone**: One word (positive/neutral/reflective/vulnerable/playful/passionate)
 2. **Key Themes**: List 2-4 themes that emerged
 3. **Insights**: Your analysis based on the depth requested
+4. **Try this**: End with one line starting with "Try this:" and one concrete suggestion
 
 Remember: This is about helping couples connect deeper. Celebrate vulnerability, encourage honest communication, and highlight growth opportunities.`;
 };

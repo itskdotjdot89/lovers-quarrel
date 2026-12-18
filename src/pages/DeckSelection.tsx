@@ -1,16 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, Play } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import DeckCard from '@/components/DeckCard';
 import SessionModeSelector from '@/components/SessionModeSelector';
 import SessionSetup from '@/components/SessionSetup';
 import WaitingRoom from '@/components/WaitingRoom';
 import { DECKS } from '@/data/decks';
 import { DeckMood, SpiceLevel, Card as CardType } from '@/types/game';
-import { Card } from '@/components/ui/card';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import HeatToggle from '@/components/app/HeatToggle';
+import { usePaywall } from '@/contexts/PaywallContext';
+import { SOLO_CARDS } from '@/data/soloCards';
+import { loadNames, saveNames } from '@/lib/names';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { shuffleCards } from '@/lib/gameLogic';
@@ -23,7 +25,6 @@ const DeckSelection = () => {
   const { t } = useTranslation();
   const [selectedDecks, setSelectedDecks] = useState<DeckMood[]>(['freaky']);
   const [intensity, setIntensity] = useState<SpiceLevel>('standard');
-  const [showTooltips, setShowTooltips] = useState(false);
   const [sessionMode, setSessionMode] = useState<'solo' | 'couples' | 'couples_local' | null>(null);
   const [setupStep, setSetupStep] = useState<'mode' | 'setup' | 'waiting' | 'decks'>('mode');
   const [sessionData, setSessionData] = useState<{
@@ -32,17 +33,36 @@ const DeckSelection = () => {
     isHost: boolean;
   } | null>(null);
   const [isCreatingSession, setIsCreatingSession] = useState(false);
+  const { isPremium, openPaywall } = usePaywall();
+  const [names, setNames] = useState<[string, string]>(() => loadNames());
 
-  useEffect(() => {
-    const firstTime = searchParams.get('first_time') === 'true';
-    if (firstTime) {
-      setShowTooltips(true);
-      const timer = setTimeout(() => setShowTooltips(false), 10000);
-      return () => clearTimeout(timer);
-    }
-  }, [searchParams]);
+  const spiceLevels: SpiceLevel[] =
+    intensity === 'soft' ? ['soft'] : intensity === 'standard' ? ['soft', 'standard'] : ['soft', 'standard', 'spicy'];
+
+  // How many cards match the picked decks and heat level
+  const readyCount = useQuery({
+    queryKey: ['cards-ready', sessionMode, [...selectedDecks].sort().join(','), intensity],
+    enabled: setupStep === 'decks',
+    queryFn: async () => {
+      if (sessionMode === 'solo') return SOLO_CARDS.filter(c => spiceLevels.includes(c.spice)).length;
+      if (selectedDecks.length === 0) return 0;
+      const { count, error } = await supabase
+        .from('cards')
+        .select('id', { count: 'exact', head: true })
+        .in('deck_id', selectedDecks)
+        .in('spice', spiceLevels)
+        .eq('is_active', true);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
 
   const toggleDeck = (deckId: DeckMood) => {
+    const deck = DECKS.find(d => d.id === deckId);
+    if (deck?.isPremium && !isPremium && !selectedDecks.includes(deckId)) {
+      openPaywall();
+      return;
+    }
     setSelectedDecks(prev =>
       prev.includes(deckId)
         ? prev.filter(id => id !== deckId)
@@ -277,36 +297,25 @@ const DeckSelection = () => {
       deckIds: selectedDecks,
       intensity,
       mode: sessionMode === 'couples_local' ? 'couples_local' : 'date_night',
+      playerNames: names,
     }));
+    if (sessionMode === 'couples_local') saveNames(names[0], names[1]);
     
     navigate('/play');
   };
 
   if (setupStep === 'mode') {
-    return (
-      <div className="min-h-screen bg-background p-4 flex items-center justify-center">
-        <div className="max-w-md w-full">
-          <Button variant="ghost" onClick={() => navigate('/')} className="mb-6 text-foreground">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <SessionModeSelector onSelect={handleModeSelect} />
-        </div>
-      </div>
-    );
+    return <SessionModeSelector onSelect={handleModeSelect} onTruthOrDare={() => navigate('/truth-or-dare')} />;
   }
 
   if (setupStep === 'setup') {
     return (
-      <div className="min-h-screen bg-background p-4">
-        <div className="max-w-md mx-auto">
-          <SessionSetup
-            onCreateSession={handleCreateSession}
-            onJoinSession={handleJoinSession}
-            onBack={() => setSetupStep('mode')}
-            isCreating={isCreatingSession}
-          />
-        </div>
-      </div>
+      <SessionSetup
+        onCreateSession={handleCreateSession}
+        onJoinSession={handleJoinSession}
+        onBack={() => setSetupStep('decks')}
+        isCreating={isCreatingSession}
+      />
     );
   }
 
@@ -322,105 +331,92 @@ const DeckSelection = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              if (sessionMode === 'couples' || sessionMode === 'couples_local') {
-                setSetupStep('mode');
-              } else {
-                navigate('/');
-              }
-            }}
-            className="text-foreground hover:text-secondary"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-display text-3xl ml-4 text-foreground">
-            {t('decks.chooseYourMood')}
-          </h1>
-        </div>
+  const isSolo = sessionMode === 'solo';
+  const canStart = isSolo || selectedDecks.length > 0;
+  const count = readyCount.data;
 
-        <Card className="p-6 mb-6 bg-card border-2 border-border relative">
-          <TooltipProvider>
-            <Tooltip open={showTooltips}>
-              <TooltipTrigger asChild>
-                <div className="flex items-center gap-2">
-                  <label className="block font-display text-lg text-foreground">
-                    {t('decks.contentIntensity')}
-                  </label>
-                  {showTooltips && <Info className="w-4 h-4 text-primary animate-pulse" />}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="max-w-xs">
-                <p>{t('decks.tooltipStart')}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <div className="grid grid-cols-3 gap-3">
-            {(['soft', 'standard', 'spicy'] as SpiceLevel[]).map((level) => (
-              <Button
-                key={level}
-                onClick={() => setIntensity(level)}
-                variant={intensity === level ? 'default' : 'outline'}
-                className={
-                  intensity === level
-                    ? 'bg-secondary hover:bg-secondary/90 text-foreground'
-                    : 'border-border text-muted-foreground hover:border-secondary'
-                }
-              >
-                <span className="font-card">{t(`decks.${level}`)}</span>
-              </Button>
+  return (
+    <div className="space-y-5 pb-24">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() => setSetupStep('mode')}
+          className="press btn-ghost-glass w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="font-display text-3xl text-foreground">{t('decks.chooseYourMood')}</h1>
+      </div>
+
+      {sessionMode === 'couples_local' && (
+        <section className="glass-card p-5 space-y-3">
+          <p className="text-sm font-semibold text-foreground">Who's playing?</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[0, 1].map((i) => (
+              <input
+                key={i}
+                value={names[i]}
+                maxLength={24}
+                aria-label={`Player ${i + 1} name`}
+                onChange={(e) => setNames(i === 0 ? [e.target.value, names[1]] : [names[0], e.target.value])}
+                className="h-11 rounded-xl bg-black/30 border border-white/10 px-3 text-sm text-foreground focus:outline-none focus:border-crimson-vivid/60"
+              />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground font-ui mt-3">
-            {intensity === 'soft' && t('decks.softDesc')}
-            {intensity === 'standard' && t('decks.standardDesc')}
-            {intensity === 'spicy' && t('decks.spicyDesc')}
-          </p>
-        </Card>
+        </section>
+      )}
 
-        <TooltipProvider>
-          <Tooltip open={showTooltips}>
-            <TooltipTrigger asChild>
-              <div>
-                {showTooltips && (
-                  <div className="flex items-center gap-2 mb-3">
-                    <Info className="w-4 h-4 text-primary animate-pulse" />
-                    <p className="text-sm text-muted-foreground">{t('decks.tapToSelect')}</p>
-                  </div>
-                )}
-                <div className="grid gap-4 mb-6">
-                  {DECKS.map(deck => (
-                    <DeckCard
-                      key={deck.id}
-                      deck={deck}
-                      selected={selectedDecks.includes(deck.id)}
-                      onToggle={() => toggleDeck(deck.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="max-w-xs">
-              <p>{t('decks.tooltipDecks')}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      <section className="glass-card p-5 space-y-3">
+        <p className="text-sm font-semibold text-foreground">Heat level</p>
+        <HeatToggle value={intensity} onChange={setIntensity} />
+        <p className="text-xs text-muted-foreground">
+          {intensity === 'soft' && t('decks.softDesc')}
+          {intensity === 'standard' && t('decks.standardDesc')}
+          {intensity === 'spicy' && t('decks.spicyDesc')}
+        </p>
+      </section>
 
-        <Button
-          onClick={sessionMode === 'couples' ? () => setSetupStep('setup') : handleContinueSolo}
-          disabled={selectedDecks.length === 0}
-          className={`w-full bg-secondary hover:bg-secondary/90 text-foreground ${
-            showTooltips ? 'animate-pulse' : ''
-          }`}
-          size="lg"
-        >
-          {sessionMode === 'couples' ? t('decks.continueBtn') : t('decks.startPlaying')}
-        </Button>
+      {isSolo ? (
+        <p className="glass-card p-5 text-sm text-muted-foreground">
+          Solo play uses the self-reflection deck: first-person prompts written just for you.
+        </p>
+      ) : (
+        <section className="space-y-3" aria-label="Decks">
+          <p className="text-sm text-muted-foreground">Tap a deck to pick it. Mix as many as you like.</p>
+          {DECKS.map(deck => (
+            <DeckCard
+              key={deck.id}
+              deck={deck}
+              selected={selectedDecks.includes(deck.id)}
+              locked={deck.isPremium && !isPremium}
+              onToggle={() => toggleDeck(deck.id)}
+            />
+          ))}
+        </section>
+      )}
+
+      {/* Sticky start bar */}
+      <div className="fixed inset-x-0 bottom-nav-offset z-30 px-3">
+        <div className="glass-card max-w-xl mx-auto px-4 py-3 flex items-center gap-3 !rounded-2xl">
+          <div className="flex-1 min-w-0">
+            <p className="font-display text-lg text-foreground leading-tight" role="status">
+              {readyCount.isLoading ? 'Counting cards…' : readyCount.isError ? 'Cards unavailable' : `${count ?? 0} cards ready`}
+            </p>
+            <p className="text-xs text-muted-foreground truncate">
+              {isSolo ? 'Self-reflection' : selectedDecks.length === 0 ? 'Pick at least one deck' : `${selectedDecks.length} ${selectedDecks.length === 1 ? 'deck' : 'decks'}`} · {intensity}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={sessionMode === 'couples' ? () => setSetupStep('setup') : handleContinueSolo}
+            disabled={!canStart || count === 0}
+            className="press btn-crimson h-12 px-6 rounded-xl font-semibold flex items-center gap-2"
+          >
+            <Play className="w-4 h-4" fill="currentColor" />
+            {sessionMode === 'couples' ? t('decks.continueBtn') : 'Start'}
+          </button>
+        </div>
       </div>
     </div>
   );

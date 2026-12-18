@@ -36,7 +36,7 @@ const SessionSetup = ({ onCreateSession, onJoinSession, onBack, isCreating }: Se
         {t('session.back')}
       </Button>
 
-      <Card className="p-6 space-y-4">
+      <Card className="glass-card border-0 p-6 space-y-4">
         <div>
           <h3 className="font-semibold text-lg mb-2">{t('session.createNew')}</h3>
           <p className="text-sm text-muted-foreground mb-4">
@@ -50,14 +50,14 @@ const SessionSetup = ({ onCreateSession, onJoinSession, onBack, isCreating }: Se
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
+          <span className="w-full" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">{t('session.or')}</span>
+          <span className="px-2 text-muted-foreground">{t('session.or')}</span>
         </div>
       </div>
 
-      <Card className="p-6 space-y-4">
+      <Card className="glass-card border-0 p-6 space-y-4">
         <div>
           <h3 className="font-semibold text-lg mb-2">{t('session.joinExisting')}</h3>
           <p className="text-sm text-muted-foreground mb-4">

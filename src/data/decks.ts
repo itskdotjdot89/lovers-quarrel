@@ -9,6 +9,8 @@ export const DECKS: Deck[] = [
     isPremium: false,
     order: 1,
     cardCount: 200,
+    colors: ['hsl(355 100% 65%)', 'hsl(355 90% 22%)'],
+    icon: 'flame',
   },
   {
     id: 'real_talk',
@@ -18,6 +20,8 @@ export const DECKS: Deck[] = [
     isPremium: false,
     order: 2,
     cardCount: 200,
+    colors: ['hsl(280 70% 62%)', 'hsl(265 60% 20%)'],
+    icon: 'chat',
   },
   {
     id: 'love_drunk',
@@ -27,5 +31,19 @@ export const DECKS: Deck[] = [
     isPremium: false,
     order: 3,
     cardCount: 200,
+    colors: ['hsl(335 85% 68%)', 'hsl(340 70% 24%)'],
+    icon: 'heart',
+  },
+  {
+    id: 'winter',
+    name: 'Winter Nights',
+    description: 'December pack: cozy, nostalgic, a little naughty',
+    mood: 'winter',
+    isPremium: true,
+    order: 4,
+    cardCount: 12,
+    colors: ['#9fd8ff', '#0d2a45'],
+    icon: 'snow',
+    isNew: true,
   },
 ];

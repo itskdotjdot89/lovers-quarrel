@@ -1,12 +1,13 @@
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Play, Settings, Heart, Sparkles, LogIn, User, Check, ChevronRight, Users } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { User as SupabaseUser } from '@supabase/supabase-js';
+import { ChevronRight, Crown, FileHeart, Flame, Heart, LogIn, Play, Snowflake, Sparkles, Users, Zap } from 'lucide-react';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { usePaywall } from '@/contexts/PaywallContext';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthUser } from '@/hooks/useAuthUser';
+import { useDailyCard } from '@/hooks/useDailyCard';
+import { cn } from '@/lib/utils';
 import loversQuarrelLogo from '@/assets/lovers-quarrel-logo.png';
 
 const Home = () => {
@@ -14,164 +15,109 @@ const Home = () => {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const [user, setUser] = useState<SupabaseUser | null>(null);
-  const { subscribed, loading, checkSubscription } = useSubscription();
+  const { user } = useAuthUser();
+  const { subscribed, checkSubscription } = useSubscription();
+  const { requirePro } = usePaywall();
+  const daily = useDailyCard();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-    });
-
     if (searchParams.get('success') === 'true') {
-      toast({
-        title: t('home.welcomePremium'),
-        description: t('home.premiumActive')
-      });
+      toast({ title: t('home.welcomePremium'), description: t('home.premiumActive') });
       checkSubscription();
       window.history.replaceState({}, '', '/home');
     }
-
-    return () => subscription.unsubscribe();
   }, [searchParams, toast, checkSubscription, t]);
 
+  const tiles = [
+    { label: 'Truth or Dare', sub: '4 levels of heat', icon: Zap, pro: false, go: () => navigate('/truth-or-dare') },
+    { label: 'Desire Match', sub: 'Only mutual yeses show', icon: Flame, pro: true, go: () => requirePro(() => navigate('/desire')) },
+    { label: 'Couple Report', sub: 'Your AI coach', icon: FileHeart, pro: true, go: () => requirePro(() => navigate('/report')) },
+    { label: t('home.favorites'), sub: t('home.savedCards'), icon: Heart, pro: false, go: () => navigate('/favorites') },
+    { label: t('home.friends'), sub: t('home.yourCircle'), icon: Users, pro: false, go: () => navigate('/friends') },
+    { label: 'Winter Nights', sub: 'New December pack', icon: Snowflake, pro: true, isNew: true, go: () => requirePro(() => navigate('/decks')) },
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-game p-4 flex flex-col">
-      {/* Background effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-crimson-vivid/8 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-0 w-[400px] h-[400px] bg-purple/5 rounded-full blur-3xl" />
-      </div>
-      
-      <div className="relative max-w-2xl mx-auto w-full flex-1 flex flex-col">
-        {/* Header */}
-        <div className="text-center py-8 relative">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(user ? '/settings' : '/auth')}
-            className="absolute right-0 top-8 border-border/50 hover:border-crimson-vivid/50 hover:bg-crimson-vivid/10 transition-all rounded-full w-10 h-10"
-          >
-            {user ? (
-              <User className="w-5 h-5" />
-            ) : (
-              <LogIn className="w-5 h-5" />
-            )}
-          </Button>
-          <img 
-            src={loversQuarrelLogo} 
-            alt="Lovers' Quarrel" 
-            className="w-44 h-auto mx-auto mb-4 logo-glow float"
-          />
-          <p className="font-card text-xl text-muted-foreground">
-            {t('home.tagline')}
-          </p>
-        </div>
-
-        {/* Main Menu */}
-        <div className="flex-1 flex flex-col justify-center space-y-5">
-          {/* Play Button - Hero CTA */}
+    <div className="space-y-5">
+      <header className="relative text-center pt-2">
+        {!user && (
           <button
-            onClick={() => navigate('/decks')}
-            className="relative group h-24 rounded-2xl overflow-hidden transition-all duration-300 hover-lift"
+            type="button"
+            onClick={() => navigate('/auth')}
+            aria-label={t('auth.signIn', 'Sign in')}
+            className="press btn-ghost-glass absolute right-0 top-2 h-10 px-3 rounded-full flex items-center gap-1.5 text-sm"
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-crimson-vivid via-crimson-deep to-crimson-vivid bg-[length:200%_100%] group-hover:animate-[shimmer_2s_linear_infinite]" />
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <div className="absolute inset-0 bg-crimson-glow/20 blur-xl" />
-            </div>
-            <div className="relative h-full flex items-center justify-center gap-4">
-              <Play className="w-8 h-8 text-white group-hover:scale-110 transition-transform" fill="currentColor" />
-              <span className="font-display text-3xl text-white">{t('home.playNow')}</span>
-              <ChevronRight className="w-6 h-6 text-white/70 group-hover:translate-x-1 transition-transform" />
-            </div>
+            <LogIn className="w-4 h-4" /> {t('auth.signIn', 'Sign in')}
           </button>
+        )}
+        <img src={loversQuarrelLogo} alt="Lovers' Quarrel" className="w-36 h-auto mx-auto mb-2 logo-glow float" />
+        <p className="font-card text-lg text-muted-foreground">{t('home.tagline')}</p>
+      </header>
 
-          {/* Secondary actions */}
-          <div className="grid grid-cols-3 gap-3">
-            <button
-              onClick={() => navigate('/favorites')}
-              className="group p-3 sm:p-5 glass rounded-xl border border-border/50 hover:border-crimson-vivid/50 transition-all duration-300 hover-lift text-left overflow-hidden"
-            >
-              <div className="w-10 h-10 rounded-xl bg-crimson-vivid/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                <Heart className="w-5 h-5 text-crimson-glow" />
-              </div>
-              <h3 className="font-display text-sm sm:text-base text-foreground mb-0.5">{t('home.favorites')}</h3>
-              <p className="text-xs text-muted-foreground">{t('home.savedCards')}</p>
-            </button>
+      {/* Daily Card */}
+      <button type="button" onClick={() => navigate('/daily')} className="press glass-card w-full p-5 text-left relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-crimson-glow/60 to-transparent shimmer" />
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[11px] uppercase tracking-[0.2em] text-crimson-soft">Daily Card · Free</span>
+          <span className="flex items-center gap-1.5 text-sm">
+            <Flame className={cn('w-4 h-4 text-gold', daily.streak.current > 0 && 'flame-flicker')} fill="currentColor" />
+            <span className="font-semibold text-foreground">{daily.streak.current}</span>
+            <span className="text-[11px] text-muted-foreground">best {daily.streak.best}</span>
+          </span>
+        </div>
+        <p className="font-card text-xl leading-snug text-foreground mb-3">{daily.card.q}</p>
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">{daily.status}</span>
+          <ChevronRight className="w-5 h-5 text-crimson-glow" />
+        </div>
+      </button>
 
-            <button
-              onClick={() => navigate('/friends')}
-              className="group p-3 sm:p-5 glass rounded-xl border border-border/50 hover:border-crimson-vivid/50 transition-all duration-300 hover-lift text-left overflow-hidden"
-            >
-              <div className="w-10 h-10 rounded-xl bg-crimson-vivid/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                <Users className="w-5 h-5 text-crimson-glow" />
-              </div>
-              <h3 className="font-display text-sm sm:text-base text-foreground mb-0.5">{t('home.friends')}</h3>
-              <p className="text-xs text-muted-foreground">{t('home.yourCircle')}</p>
-            </button>
+      {/* Play */}
+      <button
+        type="button"
+        onClick={() => navigate('/decks')}
+        className="press btn-crimson w-full h-20 rounded-2xl flex items-center justify-center gap-3"
+      >
+        <Play className="w-7 h-7" fill="currentColor" />
+        <span className="font-display text-2xl">{t('home.playNow')}</span>
+        <ChevronRight className="w-5 h-5 opacity-70" />
+      </button>
 
-            <button
-              onClick={() => navigate('/settings')}
-              className="group p-3 sm:p-5 glass rounded-xl border border-border/50 hover:border-muted-foreground/50 transition-all duration-300 hover-lift text-left overflow-hidden"
-            >
-              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                <Settings className="w-5 h-5 text-muted-foreground" />
-              </div>
-              <h3 className="font-display text-sm sm:text-base text-foreground mb-0.5">{t('home.settings')}</h3>
-              <p className="text-xs text-muted-foreground">{t('home.preferences')}</p>
-            </button>
-          </div>
-
-          {/* AI Add-on Card */}
-          <div className="relative glass rounded-xl border border-crimson-vivid/30 overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-crimson-glow/50 to-transparent shimmer" />
-            <div className="p-6">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-crimson-vivid/30 to-purple/20 flex items-center justify-center flex-shrink-0">
-                  <Sparkles className="w-6 h-6 text-crimson-glow" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <h3 className="font-display text-xl text-foreground">
-                      {t('home.aiInsights')}
-                    </h3>
-                    {subscribed && (
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/20 text-green-400 text-xs font-medium">
-                        <Check className="w-3.5 h-3.5" />
-                        {t('home.active')}
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    {t('home.aiInsightsDesc')}
-                  </p>
-                  {!subscribed && (
-                    <Button
-                      onClick={() => navigate('/pricing')}
-                      variant="outline"
-                      size="sm"
-                      className="border-crimson-vivid/50 text-crimson-glow hover:bg-crimson-vivid/10 hover:text-crimson-soft"
-                    >
-                      {t('home.viewPlans')}
-                      <ChevronRight className="w-4 h-4 ml-1" />
-                    </Button>
-                  )}
-                </div>
-              </div>
+      <div className="grid grid-cols-2 gap-3">
+        {tiles.map(({ label, sub, icon: Icon, pro, isNew, go }) => (
+          <button key={label} type="button" onClick={go} className="press glass-card p-4 text-left relative">
+            <div className="flex items-center justify-between mb-3">
+              <span className="w-10 h-10 rounded-xl bg-crimson-vivid/20 flex items-center justify-center">
+                <Icon className="w-5 h-5 text-crimson-glow" />
+              </span>
+              {isNew ? (
+                <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal/20 text-teal">NEW</span>
+              ) : pro && !subscribed ? (
+                <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-gold/15 text-gold">
+                  <Crown className="w-3 h-3" /> PRO
+                </span>
+              ) : null}
             </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="py-6 text-center">
-          <p className="text-xs text-muted-foreground font-ui">
-            {t('home.footer')}
-          </p>
-        </div>
+            <p className="font-display text-base text-foreground leading-tight">{label}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>
+          </button>
+        ))}
       </div>
+
+      {!subscribed && (
+        <button type="button" onClick={() => requirePro()} className="press glass-card w-full p-4 flex items-center gap-3 text-left">
+          <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-crimson-vivid/40 to-purple/20 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-crimson-glow" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display text-base text-foreground">{t('home.aiInsights')}</span>
+            <span className="block text-xs text-muted-foreground">{t('home.aiInsightsDesc')}</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </button>
+      )}
+
+      <p className="text-center text-xs text-muted-foreground pt-1">{t('home.footer')}</p>
     </div>
   );
 };

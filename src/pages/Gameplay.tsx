@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Users, Loader2, ChevronRight, Sparkles, SkipForward } from 'lucide-react';
+import { ArrowLeft, Users, Loader2, ChevronRight, Sparkles, SkipForward, Flag } from 'lucide-react';
 import { SOLO_CARDS } from '@/data/soloCards';
 import PassThePhone from '@/components/PassThePhone';
 import RoundComparison from '@/components/RoundComparison';
@@ -29,6 +29,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { usePresence } from '@/hooks/usePresence';
 import { useFreemiumLimit } from '@/hooks/useFreemiumLimit';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { usePaywall } from '@/contexts/PaywallContext';
+import EndOfGame from '@/components/EndOfGame';
+import HeartBurst from '@/components/app/HeartBurst';
+import AppBackground from '@/components/app/AppBackground';
+import { RecapItem } from '@/lib/roundRecap';
+import { saveAnswer } from '@/lib/history';
+import { loadNames } from '@/lib/names';
+import { loadAnalysisConfig } from '@/lib/aiAnalysisConfig';
+import { hapticSuccess, hapticTap } from '@/lib/haptics';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+
+/** Cards dealt per round on one device (solo and couples). */
+const ROUND_SIZE = 10;
 
 const Gameplay = () => {
   const navigate = useNavigate();
@@ -56,6 +69,15 @@ const Gameplay = () => {
   
   const { shouldShowPaywall, recordCardView, cardsViewed, freeCardsRemaining, FREE_CARD_LIMIT } = useFreemiumLimit();
   const { isPremium } = useSubscription();
+  const { openPaywall } = usePaywall();
+  const reducedMotion = useReducedMotion();
+  const [showEnd, setShowEnd] = useState(false);
+  const [skipped, setSkipped] = useState(0);
+  const [burst, setBurst] = useState(0);
+  const [swipingOut, setSwipingOut] = useState(false);
+  const [soloAnswers, setSoloAnswers] = useState<Record<string, { choice?: string; text: string }>>({});
+  const [remoteRecap, setRemoteRecap] = useState<RecapItem[] | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
   // Couples local (one device) turn-taking state
   const configStr = localStorage.getItem('lq_session_config');
@@ -65,9 +87,9 @@ const Gameplay = () => {
   const [playerNames] = useState<[string, string]>(() => {
     if (isCouplesLocal) {
       const names = sessionConfig?.playerNames;
-      return names && names.length === 2 ? names : ['Player 1', 'Player 2'];
+      return names && names.length === 2 ? names : loadNames();
     }
-    return ['Player 1', 'Player 2'];
+    return loadNames();
   });
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [showPassScreen, setShowPassScreen] = useState(false);
@@ -77,6 +99,10 @@ const Gameplay = () => {
 
   const analyzeChoice = async (responseText: string) => {
     if (!currentCard) return;
+    if (!isPremium) {
+      openPaywall();
+      return;
+    }
     
     setIsAnalyzing(true);
     try {
@@ -91,7 +117,8 @@ const Gameplay = () => {
           responseText,
           cardId: currentCard.id,
           questionText: currentCard.text,
-          deckId: currentCard.deckId
+          deckId: currentCard.deckId,
+          depth: loadAnalysisConfig().depth
         }
       });
 
@@ -226,7 +253,7 @@ const Gameplay = () => {
       return;
     }
     
-    const shuffled = shuffleCards(filteredCards);
+    const shuffled = shuffleCards(filteredCards).slice(0, ROUND_SIZE);
     
     setCards(shuffled);
     cardsRef.current = shuffled;
@@ -368,6 +395,10 @@ const Gameplay = () => {
         toast.error(t('gameplay.hostOnly'));
         return;
       }
+      if (currentIndex + 1 >= cards.length) {
+        setShowEnd(true);
+        return;
+      }
       // Trigger flip animation
       setIsFlipping(true);
       setTimeout(async () => {
@@ -399,7 +430,8 @@ const Gameplay = () => {
             setIsFlipping(false);
           }, 300);
         } else {
-          toast.info(t('gameplay.noMoreCards'));
+          hapticSuccess();
+          setShowEnd(true);
         }
       }
     }
@@ -431,7 +463,8 @@ const Gameplay = () => {
       setShowPassScreen(true);
       setPendingNextIndex(nextIndex);
     } else {
-      toast.info(t('gameplay.noMoreCards'));
+      hapticSuccess();
+      setShowEnd(true);
     }
   };
 
@@ -445,19 +478,130 @@ const Gameplay = () => {
         [playerKey]: { choice, choiceLabel, responseText }
       }
     }));
+    saveAnswer({
+      cardId: currentCard.id,
+      deckId: currentCard.deckId,
+      subtype: currentCard.subtype,
+      question: currentCard.text,
+      answer: responseText || choiceLabel || choice || '',
+      playerName: playerNames[currentPlayerIndex],
+    });
   };
+
+  // Solo answers are kept for the end-of-round recap and the Couple Report history.
+  const recordSoloAnswer = (text: string, choice?: string) => {
+    if (!currentCard || sessionId || isCouplesLocal) return;
+    setSoloAnswers(prev => ({ ...prev, [currentCard.id]: { choice, text } }));
+    saveAnswer({
+      cardId: currentCard.id,
+      deckId: currentCard.deckId,
+      subtype: currentCard.subtype,
+      question: currentCard.text,
+      answer: text,
+    });
+  };
+
+  const handleSkip = () => {
+    setPendingChoice(null);
+    setSkipped(n => n + 1);
+    handleNext();
+  };
+
+  const canAdvance = sessionId ? isHost : true;
+
+  // Swipe left on the card to pass
+  const onSwipeStart = (e: React.TouchEvent) => {
+    swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || !canAdvance) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (dx < -90 && Math.abs(dy) < 60) {
+      hapticTap('medium');
+      if (reducedMotion) {
+        handleSkip();
+      } else {
+        setSwipingOut(true);
+        setTimeout(() => {
+          setSwipingOut(false);
+          handleSkip();
+        }, 240);
+      }
+    }
+  };
+
+  // Two-device rounds: build the recap from everyone's saved responses.
+  useEffect(() => {
+    if (!showEnd || !sessionId) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('session_responses')
+        .select('card_id, user_id, choice, response_text, created_at')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: true })
+        .limit(1000);
+      if (cancelled) return;
+      const nameOf = (userId: string) => participants.find(p => p.user_id === userId)?.display_name || 'Player';
+      const items: RecapItem[] = cardsRef.current.map(card => {
+        const byUser = new Map<string, { name: string; choice?: string; text: string }>();
+        for (const r of data ?? []) {
+          if (r.card_id !== card.id) continue;
+          const label = r.choice === 'A' ? card.choiceA : r.choice === 'B' ? card.choiceB : r.choice;
+          byUser.set(r.user_id, {
+            name: nameOf(r.user_id),
+            choice: r.response_text ? undefined : r.choice || undefined,
+            text: r.response_text || label || '',
+          });
+        }
+        return { cardId: card.id, question: card.text, deckId: card.deckId, answers: Array.from(byUser.values()).slice(0, 2) };
+      });
+      setRemoteRecap(items);
+    })();
+    return () => { cancelled = true; };
+  }, [showEnd, sessionId, participants]);
+
+  const recapItems: RecapItem[] = sessionId
+    ? remoteRecap ?? []
+    : cards.map(card => {
+        if (isCouplesLocal) {
+          const r = localResponses[card.id];
+          const answers = ([r?.player1, r?.player2] as const)
+            .map((resp, i) => resp && {
+              name: playerNames[i],
+              choice: resp.responseText ? undefined : resp.choice,
+              text: resp.responseText || resp.choiceLabel || resp.choice || '',
+            })
+            .filter((a): a is { name: string; choice: string | undefined; text: string } => !!a && !!a.text);
+          return { cardId: card.id, question: card.text, deckId: card.deckId, answers };
+        }
+        const solo = soloAnswers[card.id];
+        return {
+          cardId: card.id,
+          question: card.text,
+          deckId: card.deckId,
+          answers: solo ? [{ name: 'You', choice: solo.choice, text: solo.text }] : [],
+        };
+      });
 
   const handleFavorite = () => {
     if (!currentCard) return;
     const newFavorites = toggleFavorite(currentCard.id, favorites);
     setFavorites(newFavorites);
     saveFavorites(newFavorites);
+    if (newFavorites.includes(currentCard.id)) {
+      hapticSuccess();
+      setBurst(b => b + 1);
+    }
     toast.success(newFavorites.includes(currentCard.id) ? t('gameplay.addedFavorites') : t('gameplay.removedFavorites'));
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-game flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-10 h-10 animate-spin text-crimson-glow" />
           <p className="text-muted-foreground font-card text-lg">{t('gameplay.loadingCards')}</p>
@@ -468,7 +612,7 @@ const Gameplay = () => {
 
   if (!currentCard) {
     return (
-      <div className="min-h-screen bg-gradient-game flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="glass rounded-2xl p-8 text-center">
           <p className="text-foreground font-card text-xl mb-4">{t('gameplay.noCards')}</p>
           <Button onClick={() => navigate('/decks')} variant="outline">
@@ -480,15 +624,12 @@ const Gameplay = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-game p-4">
-      {/* Background effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-crimson-vivid/8 rounded-full blur-3xl" />
-      </div>
+    <div className="relative min-h-screen px-4 pt-safe pb-safe">
+      <AppBackground />
       
       <div className="relative max-w-4xl mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-3">
           <Button 
             variant="ghost" 
             onClick={() => setShowExitConfirm(true)}
@@ -533,6 +674,30 @@ const Gameplay = () => {
           </div>
         </div>
         
+        {/* Progress */}
+        <div className="flex items-center gap-3 mb-5">
+          <div
+            className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={totalCards}
+            aria-valuenow={currentIndex + 1}
+            aria-label="Round progress"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-crimson-vivid to-crimson-glow transition-all duration-500"
+              style={{ width: `${totalCards ? ((currentIndex + 1) / totalCards) * 100 : 0}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowEnd(true)}
+            className="press btn-ghost-glass h-8 px-3 rounded-full text-xs flex items-center gap-1.5"
+          >
+            <Flag className="w-3.5 h-3.5" /> Finish
+          </button>
+        </div>
+
         {/* Main content */}
         <div className="flex flex-col items-center">
           {/* Loading overlay */}
@@ -548,6 +713,15 @@ const Gameplay = () => {
             </div>
           )}
           
+          {/* Stack the card deals from */}
+          <div
+            className="relative w-full max-w-2xl"
+            onTouchStart={onSwipeStart}
+            onTouchEnd={onSwipeEnd}
+          >
+            <div className="absolute inset-x-6 -bottom-3 top-6 rounded-2xl border border-white/10 bg-white/[0.03]" aria-hidden="true" />
+            <div className="absolute inset-x-3 -bottom-1.5 top-3 rounded-2xl border border-white/10 bg-white/[0.05]" aria-hidden="true" />
+            <div key={currentCard.id} className={swipingOut ? 'swipe-out relative' : 'deal-in relative'}>
           <GameCard 
             card={currentCard} 
             isFavorite={favorites.includes(currentCard.id)}
@@ -574,6 +748,7 @@ const Gameplay = () => {
                 return;
               }
               
+              recordSoloAnswer(responseText, 'Say it');
               const fullResponse = `I chose to say: "${responseText}"`;
               toast.success(t('gameplay.responseSubmitted'));
               setPendingChoice({ choice: 'Say it', responseText: fullResponse, cardSubtype: 'say_sip_strip' });
@@ -613,6 +788,7 @@ const Gameplay = () => {
                 return;
               }
               
+              recordSoloAnswer(choiceLabel, choice);
               toast.success(responseText);
               setPendingChoice({ choice, responseText, cardSubtype: currentCard.subtype });
             }}
@@ -631,6 +807,9 @@ const Gameplay = () => {
                     questionText={currentCard.text}
                     deckId={currentCard.deckId}
                     couplesMode={isCouplesLocal}
+                    canAnalyze={isPremium}
+                    onNeedsPro={openPaywall}
+                    onAnswered={(text) => recordSoloAnswer(text)}
                     onSubmitOnly={isCouplesLocal ? (text) => {
                       storeCouplesLocalResponse(undefined, undefined, text);
                       toast.success(t('gameplay.responseSubmitted'));
@@ -645,6 +824,10 @@ const Gameplay = () => {
               ) : undefined
             }
           />
+              <HeartBurst burstKey={burst} />
+            </div>
+          </div>
+          <p className="mt-5 text-xs text-muted-foreground sm:hidden">Swipe left to pass</p>
           
           {/* Partner responses (multiplayer) */}
           {sessionId && (
@@ -701,11 +884,7 @@ const Gameplay = () => {
           {/* Next / Skip buttons */}
           <div className="mt-8 flex items-center gap-3">
             <Button 
-              onClick={() => {
-                // Skip: clear any pending state and advance
-                setPendingChoice(null);
-                handleNext();
-              }} 
+              onClick={handleSkip} 
               disabled={sessionId ? !isHost : false}
               variant="outline"
               size="lg"
@@ -766,6 +945,32 @@ const Gameplay = () => {
         />
       )}
 
+      {/* End of round */}
+      {showEnd && (
+        <EndOfGame
+          items={recapItems}
+          loading={!!sessionId && remoteRecap === null}
+          totalCards={Math.min(currentIndex + 1, totalCards)}
+          skipped={skipped}
+          favorites={cards.filter(c => favorites.includes(c.id)).length}
+          deckId={currentCard.deckId}
+          onHome={() => navigate('/home')}
+          onPlayAgain={() => {
+            if (sessionId) {
+              navigate('/decks');
+              return;
+            }
+            setShowEnd(false);
+            setSkipped(0);
+            setSoloAnswers({});
+            setLocalResponses({});
+            setCurrentPlayerIndex(0);
+            setPendingChoice(null);
+            loadSoloSession();
+          }}
+        />
+      )}
+
       {/* Exit confirmation dialog */}
       <AlertDialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
         <AlertDialogContent className="bg-background border-border">
@@ -777,7 +982,7 @@ const Gameplay = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('gameplay.keepPlaying')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => navigate('/')}>
+            <AlertDialogAction onClick={() => navigate('/home')}>
               {t('gameplay.exitGame')}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -15,9 +15,14 @@ interface OpenEndedInputProps {
   onAnalysisComplete: (analysis: string, sentiment: string, themes: string[]) => void;
   couplesMode?: boolean;
   onSubmitOnly?: (text: string) => void;
+  /** Called with the answer text as soon as it is submitted. */
+  onAnswered?: (text: string) => void;
+  /** AI insights are a Premium feature; false sends the player to the paywall instead. */
+  canAnalyze?: boolean;
+  onNeedsPro?: () => void;
 }
 
-const OpenEndedInput = ({ cardId, questionText, deckId, onAnalysisComplete, couplesMode, onSubmitOnly }: OpenEndedInputProps) => {
+const OpenEndedInput = ({ cardId, questionText, deckId, onAnalysisComplete, couplesMode, onSubmitOnly, onAnswered, canAnalyze = true, onNeedsPro }: OpenEndedInputProps) => {
   const [responseText, setResponseText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -118,6 +123,15 @@ const OpenEndedInput = ({ cardId, questionText, deckId, onAnalysisComplete, coup
     if (couplesMode && onSubmitOnly) {
       onSubmitOnly(responseText.trim());
       setResponseText('');
+      return;
+    }
+
+    onAnswered?.(responseText.trim());
+
+    if (!canAnalyze) {
+      setResponseText('');
+      toast.success('Answer saved');
+      onNeedsPro?.();
       return;
     }
 

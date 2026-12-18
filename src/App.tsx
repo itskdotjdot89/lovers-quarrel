@@ -20,6 +20,20 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Friends from "./pages/Friends";
 import ResetPassword from "./pages/ResetPassword";
+import AppLayout from "./components/app/AppLayout";
+import Us from "./pages/Us";
+import Dates from "./pages/Dates";
+import DailyCard from "./pages/DailyCard";
+import DesireMatch from "./pages/DesireMatch";
+import TruthOrDare from "./pages/TruthOrDare";
+import CoupleReport from "./pages/CoupleReport";
+import { PaywallProvider } from "./contexts/PaywallContext";
+import { useGlobalHaptics } from "./hooks/useGlobalHaptics";
+
+const GlobalHaptics = () => {
+  useGlobalHaptics();
+  return null;
+};
 
 const queryClient = new QueryClient();
 
@@ -29,18 +43,29 @@ const App = () => (
       <SubscriptionProvider>
         <Toaster />
         <Sonner />
+        <GlobalHaptics />
         <BrowserRouter>
+          <PaywallProvider>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/home" element={<Home />} />
+            {/* Tabbed screens share the background and bottom nav */}
+            <Route element={<AppLayout />}>
+              <Route path="/home" element={<Home />} />
+              <Route path="/decks" element={<DeckSelection />} />
+              <Route path="/us" element={<Us />} />
+              <Route path="/dates" element={<Dates />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+            <Route path="/daily" element={<DailyCard />} />
+            <Route path="/desire" element={<DesireMatch />} />
+            <Route path="/truth-or-dare" element={<TruthOrDare />} />
+            <Route path="/report" element={<CoupleReport />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/subscription" element={<ManageSubscription />} />
-            <Route path="/decks" element={<DeckSelection />} />
             <Route path="/play" element={<Gameplay />} />
             <Route path="/favorites" element={<Favorites />} />
-            <Route path="/settings" element={<Settings />} />
             <Route path="/friends" element={<Friends />} />
             <Route path="/support" element={<Support />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -49,6 +74,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </PaywallProvider>
         </BrowserRouter>
       </SubscriptionProvider>
     </TooltipProvider>

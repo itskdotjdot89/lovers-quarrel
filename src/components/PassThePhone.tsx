@@ -24,14 +24,14 @@ const PassThePhone = ({ nextPlayerName, onReady }: PassThePhoneProps) => {
   }, [countdown]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-background flex items-center justify-center p-6">
+    <div className="fixed inset-0 z-50 bg-background flex items-center justify-center p-6 pt-safe pb-safe page-enter">
       <div className="flex flex-col items-center gap-8 text-center max-w-sm">
         <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center animate-pulse">
           <Smartphone className="w-10 h-10 text-primary" />
         </div>
 
         <div className="space-y-2">
-          <p className="text-muted-foreground text-lg font-card">Pass the phone to</p>
+          <p className="text-muted-foreground text-lg font-card">Pass to</p>
           <h2 className="text-4xl font-display text-foreground">{nextPlayerName}</h2>
         </div>
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import PartnerLinkCard from '@/components/app/PartnerLinkCard';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -96,18 +97,27 @@ const Settings = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center mb-6">
-          <Button variant="ghost" onClick={() => navigate('/home')} className="text-foreground hover:text-secondary">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-display text-3xl ml-4 text-foreground">{t('settings.title')}</h1>
+    <div>
+      <div>
+        <div className="mb-5">
+          <h1 className="font-display text-3xl text-foreground">{t('settings.title')}</h1>
         </div>
 
         <div className="space-y-4">
+          <PartnerLinkCard />
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: 'Couple Report', to: '/report' },
+              { label: t('home.favorites'), to: '/favorites' },
+              { label: t('home.friends'), to: '/friends' },
+            ].map((item) => (
+              <button key={item.to} type="button" onClick={() => navigate(item.to)} className="press glass-card p-3 text-sm font-medium text-foreground text-center">
+                {item.label}
+              </button>
+            ))}
+          </div>
           {/* Language Selector */}
-          <Card className="p-6 bg-card border-2 border-border">
+          <Card className="p-6 glass-card border-0">
             <div className="flex items-center gap-2 mb-4">
               <Globe className="w-5 h-5 text-secondary" />
               <label className="block font-display text-lg text-foreground">{t('settings.language')}</label>
@@ -134,7 +144,7 @@ const Settings = () => {
           </Card>
 
           {/* Account Management */}
-          <Card className="p-6 bg-card border-2 border-destructive/30">
+          <Card className="p-6 glass-card border border-destructive/30">
             <h2 className="font-display text-lg mb-3 text-foreground">{t('settings.accountManagement')}</h2>
             {isLoggedIn ? (
               <div className="space-y-2">
@@ -170,7 +180,7 @@ const Settings = () => {
 
           {/* Subscription */}
           {isLoggedIn && (
-            <Card className="p-6 bg-card border-2 border-border">
+            <Card className="p-6 glass-card border-0">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-foreground" />
@@ -192,7 +202,7 @@ const Settings = () => {
           )}
 
           {/* Default Intensity */}
-          <Card className="p-6 bg-card border-2 border-border">
+          <Card className="p-6 glass-card border-0">
             <label className="block font-display text-lg mb-4 text-foreground">{t('settings.defaultIntensity')}</label>
             <div className="grid grid-cols-3 gap-3">
               {(['soft', 'standard', 'spicy'] as SpiceLevel[]).map((level) => (
@@ -213,7 +223,7 @@ const Settings = () => {
           </Card>
 
           {/* AI Analysis Depth */}
-          <Card className="p-6 bg-card border-2 border-border">
+          <Card className="p-6 glass-card border-0">
             <div className="flex items-center gap-2 mb-4">
               <Brain className="w-5 h-5 text-secondary" />
               <label className="block font-display text-lg text-foreground">{t('settings.aiAnalysisDepth')}</label>
@@ -239,7 +249,7 @@ const Settings = () => {
           </Card>
 
           {/* About */}
-          <Card className="p-6 bg-card border-2 border-border">
+          <Card className="p-6 glass-card border-0">
             <h2 className="font-display text-lg mb-3 text-foreground">{t('settings.about')}</h2>
             <div className="space-y-2 font-card text-sm text-muted-foreground">
               <p>{t('settings.version')}</p>
@@ -264,7 +274,7 @@ const Settings = () => {
           </Card>
 
           {/* Legal & Support */}
-          <Card className="p-6 bg-card border-2 border-border">
+          <Card className="p-6 glass-card border-0">
             <h2 className="font-display text-lg mb-3 text-foreground">{t('settings.legalSupport')}</h2>
             <div className="space-y-2 font-ui text-sm text-muted-foreground">
               <button onClick={() => navigate('/privacy')} className="block hover:text-secondary transition-colors">{t('onboarding.privacyPolicy')}</button>
@@ -275,7 +285,7 @@ const Settings = () => {
           </Card>
 
           {/* Data Management */}
-          <Card className="p-6 bg-card border-2 border-border">
+          <Card className="p-6 glass-card border-0">
             <h2 className="font-display text-lg mb-3 text-foreground">{t('settings.dataManagement')}</h2>
             <div className="space-y-2">
               <Button onClick={handleReset} variant="outline" className="w-full">{t('settings.resetAllData')}</Button>

@@ -266,3 +266,127 @@
     box-shadow: 0 0 30px hsl(355 85% 55% / 0.5);
   }
 }
+
+/* ===== 1.0.7 redesign: shared shell, glass, press, motion ===== */
+@layer base {
+  body {
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -15%, hsl(var(--crimson-vivid) / 0.16), transparent),
+      hsl(var(--background));
+    min-height: 100vh;
+    overscroll-behavior-y: none;
+  }
+}
+
+@layer utilities {
+  /* iPhone safe areas */
+  .pt-safe { padding-top: max(1rem, env(safe-area-inset-top)); }
+  .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .pb-nav { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .bottom-nav-offset { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+
+  /* Glass card */
+  .glass-card {
+    background: linear-gradient(150deg, hsl(0 0% 100% / 0.075), hsl(0 0% 100% / 0.02));
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1px solid hsl(0 0% 100% / 0.1);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-card), inset 0 1px 0 hsl(0 0% 100% / 0.08);
+  }
+
+  /* Buttons that press in */
+  .press {
+    transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.4, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .press:active:not(:disabled) { transform: scale(0.96) translateY(1px); }
+
+  .btn-crimson {
+    background: linear-gradient(135deg, hsl(var(--crimson-vivid)), hsl(var(--crimson-deep)));
+    color: hsl(var(--primary-foreground));
+    box-shadow: 0 10px 28px hsl(var(--crimson-vivid) / 0.35), inset 0 1px 0 hsl(0 0% 100% / 0.25);
+  }
+  .btn-crimson:disabled { opacity: 0.5; box-shadow: none; }
+  .btn-ghost-glass {
+    background: hsl(0 0% 100% / 0.05);
+    border: 1px solid hsl(0 0% 100% / 0.12);
+    color: hsl(var(--foreground));
+  }
+
+  .chip {
+    border: 1px solid hsl(0 0% 100% / 0.14);
+    background: hsl(0 0% 100% / 0.04);
+    color: hsl(var(--muted-foreground));
+    border-radius: 9999px;
+  }
+  .chip-on {
+    border-color: hsl(var(--crimson-vivid) / 0.8);
+    background: hsl(var(--crimson-vivid) / 0.18);
+    color: hsl(var(--foreground));
+  }
+
+  /* Shared animated background */
+  .app-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(70px);
+    will-change: transform;
+    animation: blob-drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes blob-drift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(6%, 8%, 0) scale(1.15); }
+    100% { transform: translate3d(-6%, -4%, 0) scale(0.95); }
+  }
+
+  /* Screen transitions */
+  .page-enter { animation: page-enter 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes page-enter {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Cards deal in from the stack */
+  .deal-in { animation: deal-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+  @keyframes deal-in {
+    from { opacity: 0; transform: translate3d(0, 46px, 0) rotate(-5deg) scale(0.9); }
+    to { opacity: 1; transform: none; }
+  }
+  .swipe-out { animation: swipe-out 0.26s ease-in both; }
+  @keyframes swipe-out {
+    to { opacity: 0; transform: translate3d(-120%, 10px, 0) rotate(-14deg); }
+  }
+
+  /* Heart burst */
+  .burst-heart { animation: burst-heart 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  @keyframes burst-heart {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(1.25) rotate(var(--br)); }
+  }
+  .pop-in { animation: pop-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: none; }
+  }
+  .flame-flicker { animation: flame-flicker 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes flame-flicker {
+    0%, 100% { transform: scale(1) rotate(-2deg); }
+    50% { transform: scale(1.1) rotate(2deg); }
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+}
+
+/* Reduce Motion: no bursts, deal or background animation */
+@media (prefers-reduced-motion: reduce) {
+  .app-blob, .page-enter, .deal-in, .swipe-out, .burst-heart, .pop-in, .flame-flicker,
+  .float, .pulse-glow, .shimmer, .animate-fade-in, .animate-scale-in, .animate-slide-up,
+  .animate-pulse, .animate-bounce {
+    animation: none !important;
+  }
+  .press, .hover-lift, .card-flip { transition: none !important; }
+  .press:active:not(:disabled) { transform: none; }
+}

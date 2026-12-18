@@ -1,62 +1,47 @@
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/card';
-import { Users, User } from 'lucide-react';
+import { ChevronRight, Smartphone, User, Users, Zap } from 'lucide-react';
 
 interface SessionModeSelectorProps {
   onSelect: (mode: 'solo' | 'couples' | 'couples_local') => void;
+  onTruthOrDare?: () => void;
 }
 
-const SessionModeSelector = ({ onSelect }: SessionModeSelectorProps) => {
+const SessionModeSelector = ({ onSelect, onTruthOrDare }: SessionModeSelectorProps) => {
   const { t } = useTranslation();
+
+  const modes = [
+    { id: 'couples_local' as const, icon: Smartphone, title: t('modes.couplesLocal'), desc: t('modes.couplesLocalDesc') },
+    { id: 'couples' as const, icon: Users, title: t('modes.couplesRemote'), desc: t('modes.couplesRemoteDesc') },
+    { id: 'solo' as const, icon: User, title: t('modes.solo'), desc: t('modes.soloDesc') },
+  ];
 
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-center mb-6">{t('modes.choosePlayMode')}</h2>
-      
-      <Card 
-        className="p-6 cursor-pointer hover:border-primary transition-all hover:shadow-lg"
-        onClick={() => onSelect('solo')}
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <User className="w-6 h-6 text-primary" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-lg">{t('modes.solo')}</h3>
-            <p className="text-sm text-muted-foreground">{t('modes.soloDesc')}</p>
-          </div>
-        </div>
-      </Card>
-
-      <Card 
-        className="p-6 cursor-pointer hover:border-primary transition-all hover:shadow-lg"
-        onClick={() => onSelect('couples_local')}
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <Users className="w-6 h-6 text-primary" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-lg">{t('modes.couplesLocal')}</h3>
-            <p className="text-sm text-muted-foreground">{t('modes.couplesLocalDesc')}</p>
-          </div>
-        </div>
-      </Card>
-
-      <Card 
-        className="p-6 cursor-pointer hover:border-primary transition-all hover:shadow-lg"
-        onClick={() => onSelect('couples')}
-      >
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <Users className="w-6 h-6 text-primary" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-lg">{t('modes.couplesRemote')}</h3>
-            <p className="text-sm text-muted-foreground">{t('modes.couplesRemoteDesc')}</p>
-          </div>
-        </div>
-      </Card>
+      <h1 className="font-display text-3xl text-foreground">{t('modes.choosePlayMode')}</h1>
+      {modes.map(({ id, icon: Icon, title, desc }) => (
+        <button key={id} type="button" onClick={() => onSelect(id)} className="press glass-card w-full p-6 flex items-center gap-4 text-left">
+          <span className="w-14 h-14 rounded-2xl bg-crimson-vivid/20 flex items-center justify-center shrink-0">
+            <Icon className="w-7 h-7 text-crimson-glow" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display text-xl text-foreground">{title}</span>
+            <span className="block text-sm text-muted-foreground">{desc}</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+      ))}
+      {onTruthOrDare && (
+        <button type="button" onClick={onTruthOrDare} className="press glass-card w-full p-6 flex items-center gap-4 text-left">
+          <span className="w-14 h-14 rounded-2xl bg-gold/15 flex items-center justify-center shrink-0">
+            <Zap className="w-7 h-7 text-gold" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display text-xl text-foreground">Truth or Dare</span>
+            <span className="block text-sm text-muted-foreground">In person or long distance. Four levels of heat.</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+      )}
     </div>
   );
 };

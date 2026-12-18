@@ -39,6 +39,11 @@ export const DECK_PERSONAS: Record<DeckMood, { name: string; tone: string; focus
     name: 'Romantic Connection Guide',
     tone: 'romantic, dreamy, and celebratory of love',
     focus: 'appreciation, romance, cherishing the relationship and building memories together'
+  },
+  winter: {
+    name: 'Romantic Connection Guide',
+    tone: 'cozy, nostalgic, and gently playful',
+    focus: 'traditions, shared memories, warmth and looking ahead together'
   }
 };
 

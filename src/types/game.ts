@@ -1,4 +1,4 @@
-export type DeckMood = 'freaky' | 'real_talk' | 'love_drunk';
+export type DeckMood = 'freaky' | 'real_talk' | 'love_drunk' | 'winter';
 export type CardSubtype = 'this_or_that' | 'open_ended' | 'say_sip_strip';
 export type SpiceLevel = 'soft' | 'standard' | 'spicy';
 export type GameMode = 'date_night' | 'party' | 'long_distance' | 'solo';
@@ -13,6 +13,10 @@ export interface Deck {
   isPremium: boolean;
   order: number;
   cardCount: number;
+  /** Gradient from / to for the deck's card art */
+  colors?: [string, string];
+  icon?: 'flame' | 'chat' | 'heart' | 'snow';
+  isNew?: boolean;
 }
 
 export interface Card {

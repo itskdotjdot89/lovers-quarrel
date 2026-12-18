@@ -5,6 +5,9 @@ import { ChevronRight, Heart, Sparkles, Loader2, Crown } from 'lucide-react';
 import { Card as CardType } from '@/types/game';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useSubscription } from '@/contexts/SubscriptionContext';
+import { loadAnalysisConfig } from '@/lib/aiAnalysisConfig';
+import HeartBurst from '@/components/app/HeartBurst';
 
 interface PlayerResponse {
   playerName: string;
@@ -22,6 +25,7 @@ interface RoundComparisonProps {
 
 const RoundComparison = ({ card, player1Response, player2Response, onContinue }: RoundComparisonProps) => {
   const navigate = useNavigate();
+  const { isPremium } = useSubscription();
   const isSameChoice = player1Response.choice === player2Response.choice;
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [synopsis, setSynopsis] = useState<string | null>(null);
@@ -42,6 +46,8 @@ const RoundComparison = ({ card, player1Response, player2Response, onContinue }:
   useEffect(() => {
     const fetchInsights = async () => {
       setSynopsis(null);
+      // AI insights are part of Premium
+      if (!isPremium) return;
       setIsAnalyzing(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -53,6 +59,7 @@ const RoundComparison = ({ card, player1Response, player2Response, onContinue }:
             cardId: card.id,
             questionText: card.text,
             deckId: card.deckId,
+            depth: loadAnalysisConfig().depth,
             player1Response: getResponseText(player1Response),
             player2Response: getResponseText(player2Response),
             player1Name: player1Response.playerName,
@@ -70,7 +77,7 @@ const RoundComparison = ({ card, player1Response, player2Response, onContinue }:
     };
 
     fetchInsights();
-  }, [card.id, player1Response.choice, player1Response.responseText, player2Response.choice, player2Response.responseText]);
+  }, [card.id, player1Response.choice, player1Response.responseText, player2Response.choice, player2Response.responseText, isPremium]);
 
   return (
     <>
@@ -101,7 +108,7 @@ const RoundComparison = ({ card, player1Response, player2Response, onContinue }:
 
           {/* Match indicator */}
           {player1Response.choice && player2Response.choice && (
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${
+            <div className={`relative flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${isSameChoice ? 'pop-in ' : ''}${
               isSameChoice 
                 ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
                 : 'bg-muted text-muted-foreground border border-border/50'
@@ -109,11 +116,12 @@ const RoundComparison = ({ card, player1Response, player2Response, onContinue }:
               {isSameChoice ? (
                 <>
                   <Heart className="w-4 h-4 fill-current" />
-                  You're in sync!
+                  You matched!
                 </>
               ) : (
                 'Different choices — time to discuss! 💬'
               )}
+              {isSameChoice && <HeartBurst burstKey={1} />}
             </div>
           )}
 
