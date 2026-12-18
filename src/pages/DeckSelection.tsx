@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Info } from 'lucide-react';
@@ -19,6 +20,7 @@ const DeckSelection = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [selectedDecks, setSelectedDecks] = useState<DeckMood[]>(['freaky']);
   const [intensity, setIntensity] = useState<SpiceLevel>('standard');
   const [showTooltips, setShowTooltips] = useState(false);
@@ -69,8 +71,8 @@ const DeckSelection = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         toast({
-          title: "Authentication Required",
-          description: "Please log in to create a session",
+          title: t('decks.authRequired'),
+          description: t('decks.authRequiredDesc'),
           variant: "destructive"
         });
         navigate('/auth');
@@ -79,8 +81,8 @@ const DeckSelection = () => {
 
       if (selectedDecks.length === 0) {
         toast({
-          title: "Select at least one deck",
-          description: "Choose one or more decks to continue",
+          title: t('decks.selectAtLeastOne'),
+          description: t('decks.selectAtLeastOneDesc'),
           variant: "destructive"
         });
         return;
@@ -111,7 +113,7 @@ const DeckSelection = () => {
       if (error || !session) {
         console.error("Create session failed:", error);
         toast({
-          title: "Error",
+          title: t('common.error'),
           description: error?.message || "Failed to create session",
           variant: "destructive"
         });
@@ -136,8 +138,8 @@ const DeckSelection = () => {
       if (cardsError || !dbCards || dbCards.length === 0) {
         console.error("Failed to fetch cards:", cardsError);
         toast({
-          title: "Error",
-          description: "Failed to load cards for session",
+          title: t('common.error'),
+          description: t('session.failedLoadCards'),
           variant: "destructive"
         });
         return;
@@ -203,8 +205,8 @@ const DeckSelection = () => {
 
     if (fetchError || !session) {
       toast({
-        title: "Session not found",
-        description: "Please check the code and try again",
+        title: t('session.sessionNotFound'),
+        description: t('session.sessionNotFoundDesc'),
         variant: "destructive"
       });
       return;
@@ -226,8 +228,8 @@ const DeckSelection = () => {
 
     if (error) {
       toast({
-        title: "Error",
-        description: "Failed to join session",
+        title: t('common.error'),
+        description: t('session.failedJoin'),
         variant: "destructive"
       });
       return;
@@ -338,7 +340,7 @@ const DeckSelection = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <h1 className="font-display text-3xl ml-4 text-foreground">
-            Choose Your Mood
+            {t('decks.chooseYourMood')}
           </h1>
         </div>
 
@@ -348,13 +350,13 @@ const DeckSelection = () => {
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-2">
                   <label className="block font-display text-lg text-foreground">
-                    Content Intensity
+                    {t('decks.contentIntensity')}
                   </label>
                   {showTooltips && <Info className="w-4 h-4 text-primary animate-pulse" />}
                 </div>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-xs">
-                <p>Start with 'Standard' if you're unsure. You can always adjust!</p>
+                <p>{t('decks.tooltipStart')}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -370,14 +372,14 @@ const DeckSelection = () => {
                     : 'border-border text-muted-foreground hover:border-secondary'
                 }
               >
-                <span className="capitalize font-card">{level}</span>
+                <span className="font-card">{t(`decks.${level}`)}</span>
               </Button>
             ))}
           </div>
           <p className="text-xs text-muted-foreground font-ui mt-3">
-            {intensity === 'soft' && 'Gentle prompts, suitable for building intimacy'}
-            {intensity === 'standard' && 'Balanced mix of connection and excitement'}
-            {intensity === 'spicy' && 'Bold, adventurous questions for the brave'}
+            {intensity === 'soft' && t('decks.softDesc')}
+            {intensity === 'standard' && t('decks.standardDesc')}
+            {intensity === 'spicy' && t('decks.spicyDesc')}
           </p>
         </Card>
 
@@ -388,7 +390,7 @@ const DeckSelection = () => {
                 {showTooltips && (
                   <div className="flex items-center gap-2 mb-3">
                     <Info className="w-4 h-4 text-primary animate-pulse" />
-                    <p className="text-sm text-muted-foreground">Tap any deck to select it. Mix multiple moods!</p>
+                    <p className="text-sm text-muted-foreground">{t('decks.tapToSelect')}</p>
                   </div>
                 )}
                 <div className="grid gap-4 mb-6">
@@ -404,7 +406,7 @@ const DeckSelection = () => {
               </div>
             </TooltipTrigger>
             <TooltipContent side="top" className="max-w-xs">
-              <p>Choose at least one deck. You can select multiple!</p>
+              <p>{t('decks.tooltipDecks')}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -417,7 +419,7 @@ const DeckSelection = () => {
           }`}
           size="lg"
         >
-          {sessionMode === 'couples' ? 'Continue' : 'Start Playing'}
+          {sessionMode === 'couples' ? t('decks.continueBtn') : t('decks.startPlaying')}
         </Button>
       </div>
     </div>

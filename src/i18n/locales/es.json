@@ -177,7 +177,18 @@
     },
     "appleDisclosure": "{{price}}/mes después de la prueba gratuita de 7 días. El pago se cargará a tu cuenta de Apple ID al confirmar la compra. La suscripción se renueva automáticamente a menos que se cancele al menos 24 horas antes del final del periodo actual.",
     "cancelDisclosure": "{{price}}/mes después de la prueba gratuita. Cancela cuando quieras.",
-    "termsOfUse": "Términos de Uso"
+    "termsOfUse": "Términos de Uso",
+    "redirecting": "Redirigiendo al pago",
+    "redirectingDesc": "¡Completa tu pago para comenzar tu prueba gratuita de 7 días!",
+    "welcomePremium": "¡Bienvenido a Premium!",
+    "subscriptionActive": "Tu suscripción ya está activa.",
+    "noOptions": "No hay opciones de suscripción disponibles. Inténtalo de nuevo.",
+    "purchasesRestored": "Compras restauradas",
+    "purchasesRestoredDesc": "Tu suscripción ha sido restaurada.",
+    "noPurchases": "No se encontraron compras",
+    "noPurchasesDesc": "No se encontraron compras anteriores para restaurar.",
+    "restoreFailed": "Error al restaurar",
+    "restoreFailedDesc": "No se pudieron restaurar las compras. Inténtalo de nuevo."
   },
   "paywall": {
     "onARoll": "¡Vas Muy Bien!",

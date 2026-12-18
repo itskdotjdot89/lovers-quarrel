@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,6 +19,7 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
   const [participants, setParticipants] = useState<any[]>([]);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -84,8 +86,8 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
     
     setCopied(true);
     toast({
-      title: "Code Ready!",
-      description: "Share it with your partner"
+      title: t('waitingRoom.codeReady'),
+      description: t('waitingRoom.sharePartner')
     });
     setTimeout(() => setCopied(false), 2000);
   };
@@ -99,9 +101,9 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
             <Users className="w-8 h-8 text-primary" />
           </div>
-          <h2 className="text-2xl font-bold mb-2">Waiting Room</h2>
+          <h2 className="text-2xl font-bold mb-2">{t('waitingRoom.title')}</h2>
           <p className="text-muted-foreground">
-            {isHost ? 'Share this code with your partner' : 'Waiting for host to start...'}
+            {isHost ? t('waitingRoom.shareCode') : t('waitingRoom.waitingHost')}
           </p>
         </div>
 
@@ -110,7 +112,7 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
           onClick={shareCode}
         >
           <div className="text-center">
-            <p className="text-sm text-muted-foreground mb-2">Session Code (Tap to Share)</p>
+            <p className="text-sm text-muted-foreground mb-2">{t('waitingRoom.sessionCode')}</p>
             <div className="flex items-center justify-center gap-2">
               <span className="text-3xl font-bold font-mono tracking-wider">{sessionCode}</span>
               <div className="h-8 w-8 flex items-center justify-center">
@@ -121,7 +123,7 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
         </Card>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium">Participants ({participants.length}/2)</p>
+          <p className="text-sm font-medium">{t('waitingRoom.participants', { count: participants.length })}</p>
           <div className="space-y-2">
             {participants.map((p) => (
               <Card key={p.id} className="p-3">
@@ -139,7 +141,7 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
               <Card className="p-3 border-dashed">
                 <div className="flex items-center gap-2 opacity-50">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Waiting for partner...</span>
+                  <span className="text-sm">{t('waitingRoom.waitingPartner')}</span>
                 </div>
               </Card>
             )}
@@ -153,7 +155,7 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
               disabled={!canStart}
               className="w-full"
             >
-              {canStart ? 'Start Game' : 'Waiting for partner...'}
+              {canStart ? t('waitingRoom.startGame') : t('waitingRoom.waitingForPartner')}
             </Button>
           )}
           <Button
@@ -161,7 +163,7 @@ const WaitingRoom = ({ sessionCode, sessionId, isHost, onStart, onCancel }: Wait
             onClick={onCancel}
             className="w-full"
           >
-            Cancel
+            {t('waitingRoom.cancel')}
           </Button>
         </div>
       </Card>

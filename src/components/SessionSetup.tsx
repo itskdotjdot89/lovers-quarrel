@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -15,14 +16,15 @@ interface SessionSetupProps {
 const SessionSetup = ({ onCreateSession, onJoinSession, onBack, isCreating }: SessionSetupProps) => {
   const [joinCode, setJoinCode] = useState('');
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const handleJoin = () => {
     if (joinCode.length === 6) {
       onJoinSession(joinCode.toUpperCase());
     } else {
       toast({
-        title: "Invalid Code",
-        description: "Please enter a 6-character session code",
+        title: t('session.invalidCode'),
+        description: t('session.invalidCodeDesc'),
         variant: "destructive"
       });
     }
@@ -31,17 +33,17 @@ const SessionSetup = ({ onCreateSession, onJoinSession, onBack, isCreating }: Se
   return (
     <div className="space-y-6">
       <Button variant="ghost" onClick={onBack} className="mb-4">
-        ← Back
+        {t('session.back')}
       </Button>
 
       <Card className="p-6 space-y-4">
         <div>
-          <h3 className="font-semibold text-lg mb-2">Create New Session</h3>
+          <h3 className="font-semibold text-lg mb-2">{t('session.createNew')}</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Start a new session and invite your partner with a code
+            {t('session.createNewDesc')}
           </p>
           <Button onClick={onCreateSession} className="w-full" disabled={isCreating}>
-            {isCreating ? 'Creating Session...' : 'Create Session'}
+            {isCreating ? t('session.creatingSession') : t('session.createSession')}
           </Button>
         </div>
       </Card>
@@ -51,26 +53,26 @@ const SessionSetup = ({ onCreateSession, onJoinSession, onBack, isCreating }: Se
           <span className="w-full border-t" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">Or</span>
+          <span className="bg-background px-2 text-muted-foreground">{t('session.or')}</span>
         </div>
       </div>
 
       <Card className="p-6 space-y-4">
         <div>
-          <h3 className="font-semibold text-lg mb-2">Join Existing Session</h3>
+          <h3 className="font-semibold text-lg mb-2">{t('session.joinExisting')}</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Enter the 6-character code from your partner
+            {t('session.joinExistingDesc')}
           </p>
           <div className="space-y-3">
             <Input
-              placeholder="Enter code (e.g., ABC123)"
+              placeholder={t('session.enterCode')}
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               maxLength={6}
               className="text-center text-lg tracking-wider font-mono"
             />
             <Button onClick={handleJoin} className="w-full" disabled={joinCode.length !== 6}>
-              Join Session
+              {t('session.joinSession')}
             </Button>
           </div>
         </div>

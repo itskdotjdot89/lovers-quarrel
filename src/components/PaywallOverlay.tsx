@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation, Trans } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Crown, Sparkles, Heart, X } from 'lucide-react';
 
@@ -9,6 +10,7 @@ interface PaywallOverlayProps {
 
 const PaywallOverlay = ({ onClose, cardsViewed }: PaywallOverlayProps) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleSubscribe = () => {
     navigate('/pricing');
@@ -43,21 +45,24 @@ const PaywallOverlay = ({ onClose, cardsViewed }: PaywallOverlayProps) => {
         
         {/* Title */}
         <h2 className="text-2xl font-display text-center text-foreground mb-2">
-          You're on a Roll!
+          {t('paywall.onARoll')}
         </h2>
         
         {/* Subtitle */}
         <p className="text-center text-muted-foreground mb-6">
-          You've explored <span className="text-primary font-semibold">{cardsViewed} cards</span> together. 
-          Unlock unlimited access to keep the conversation going.
+          <Trans
+            i18nKey="paywall.explored"
+            values={{ count: cardsViewed }}
+            components={{ 1: <span className="text-primary font-semibold" /> }}
+          />
         </p>
         
         {/* Features */}
         <div className="space-y-3 mb-8">
           {[
-            'Unlimited cards from all decks',
-            'AI-powered relationship insights',
-            'New cards added quarterly',
+            t('paywall.unlimitedCards'),
+            t('paywall.aiInsights'),
+            t('paywall.newCardsQuarterly'),
           ].map((feature, i) => (
             <div key={i} className="flex items-center gap-3">
               <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
@@ -75,12 +80,12 @@ const PaywallOverlay = ({ onClose, cardsViewed }: PaywallOverlayProps) => {
           className="w-full h-14 text-lg bg-gradient-to-r from-crimson-vivid to-crimson-deep hover:from-crimson-glow hover:to-crimson-vivid btn-glow"
         >
           <Crown className="w-5 h-5 mr-2" />
-          Try Free, then $4.99/month
+          {t('paywall.tryFree')}
         </Button>
         
         {/* Subscription disclosure */}
         <p className="text-center text-xs text-muted-foreground mt-4">
-          Subscription required. $4.99/month after 7-day free trial. Cancel anytime.
+          {t('paywall.disclosure')}
         </p>
       </div>
     </div>

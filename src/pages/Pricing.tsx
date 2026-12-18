@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -11,19 +12,13 @@ import { useRevenueCat } from '@/hooks/useRevenueCat';
 import { Capacitor } from '@capacitor/core';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const features = [
-  'All 3 decks (600 cards)',
-  'Unlimited AI analyses',
-  'Solo & date night modes',
-  'Long-distance mode',
-  'Favorites & custom sessions',
-  'New cards quarterly'
-];
+const featureKeys = ['allDecks', 'unlimitedAI', 'soloDateNight', 'longDistance', 'favoritesCustom', 'newCards'];
 
 const Pricing = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [loading, setLoading] = useState(false);
   const fromOnboarding = searchParams.get('from') === 'onboarding';
@@ -75,16 +70,16 @@ const Pricing = () => {
           if (success) {
             await checkSubscription();
             toast({
-              title: 'Welcome to Premium!',
-              description: 'Your subscription is now active.'
+              title: t('pricing.welcomePremium'),
+              description: t('pricing.subscriptionActive')
             });
             navigate('/home');
           }
         } else {
           toast({
             variant: 'destructive',
-            title: 'Error',
-            description: 'No subscription options available. Please try again.'
+            title: t('common.error'),
+            description: t('pricing.noOptions')
           });
         }
         return;
@@ -106,8 +101,8 @@ const Pricing = () => {
         }
         
         toast({
-          title: 'Redirecting to Checkout',
-          description: 'Complete your payment to start your 7-day free trial!'
+          title: t('pricing.redirecting'),
+          description: t('pricing.redirectingDesc')
         });
       }
     } catch (error: unknown) {
@@ -115,7 +110,7 @@ const Pricing = () => {
       const errorMessage = error instanceof Error ? error.message : 'Failed to create checkout session';
       toast({
         variant: 'destructive',
-        title: 'Error',
+        title: t('common.error'),
         description: errorMessage
       });
     } finally {
@@ -151,23 +146,23 @@ const Pricing = () => {
       if (success) {
         await checkSubscription();
         toast({
-          title: 'Purchases Restored',
-          description: 'Your subscription has been restored.'
+          title: t('pricing.purchasesRestored'),
+          description: t('pricing.purchasesRestoredDesc')
         });
         navigate('/home');
       } else {
         toast({
           variant: 'destructive',
-          title: 'No Purchases Found',
-          description: 'No previous purchases were found to restore.'
+          title: t('pricing.noPurchases'),
+          description: t('pricing.noPurchasesDesc')
         });
       }
     } catch (error) {
       console.error('Restore error:', error);
       toast({
         variant: 'destructive',
-        title: 'Restore Failed',
-        description: 'Unable to restore purchases. Please try again.'
+        title: t('pricing.restoreFailed'),
+        description: t('pricing.restoreFailedDesc')
       });
     } finally {
       setLoading(false);
@@ -199,15 +194,15 @@ const Pricing = () => {
             <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-6">
               <Crown className="h-12 w-12 text-primary" />
             </div>
-            <h1 className="text-3xl font-bold mb-4">You're Premium!</h1>
+            <h1 className="text-3xl font-bold mb-4">{t('pricing.youArePremium')}</h1>
             <p className="text-muted-foreground mb-2">
               {isTrialing 
-                ? 'You are currently in your free trial period.'
-                : 'Thank you for being a Premium subscriber.'
+                ? t('pricing.trialPeriod')
+                : t('pricing.thankYouPremium')
               }
             </p>
             <p className="text-sm text-muted-foreground mb-8">
-              Enjoy unlimited access to all features.
+              {t('pricing.unlimitedAccess')}
             </p>
             
             <div className="space-y-3">
@@ -218,21 +213,21 @@ const Pricing = () => {
                 disabled={loading}
               >
                 <Settings2 className="w-4 h-4 mr-2" />
-                Manage Subscription
+                {t('settings.manageSubscription')}
               </Button>
               
               <Button 
                 onClick={() => navigate('/home')}
                 className="w-full"
               >
-                Start Playing
+                {t('pricing.startPlayingBtn')}
               </Button>
             </div>
             
             <div className="flex justify-center gap-4 mt-8 text-sm">
-              <Link to="/terms" className="text-primary hover:underline">Terms</Link>
+              <Link to="/terms" className="text-primary hover:underline">{t('auth.terms')}</Link>
               <span className="text-muted-foreground">•</span>
-              <Link to="/privacy" className="text-primary hover:underline">Privacy</Link>
+              <Link to="/privacy" className="text-primary hover:underline">{t('auth.privacy')}</Link>
             </div>
           </div>
         </div>
@@ -256,13 +251,13 @@ const Pricing = () => {
 
         <div className="text-center mb-8">
           {fromOnboarding && (
-            <p className="text-sm text-muted-foreground mb-4">Step 2 of 3</p>
+            <p className="text-sm text-muted-foreground mb-4">{t('pricing.step2of3')}</p>
           )}
           <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-            Choose Your Plan
+            {t('pricing.chooseYourPlan')}
           </h1>
           <p className="text-muted-foreground text-lg mb-6">
-            Start your 7-day free trial. Cancel anytime.
+            {t('pricing.startTrial')}
           </p>
         </div>
 
@@ -273,9 +268,9 @@ const Pricing = () => {
                 <div className="p-2 rounded-lg bg-primary/10 text-primary">
                   <User className="h-6 w-6" />
                 </div>
-                <CardTitle className="text-2xl">Premium</CardTitle>
+                <CardTitle className="text-2xl">{t('pricing.premium')}</CardTitle>
               </div>
-              <CardDescription>Unlock everything</CardDescription>
+              <CardDescription>{t('pricing.unlockEverything')}</CardDescription>
               
               <div className="mt-4">
                 <div className="flex items-baseline gap-1">
@@ -284,12 +279,12 @@ const Pricing = () => {
                   ) : (
                     <>
                       <span className="text-5xl font-bold text-foreground">{displayPrice}</span>
-                      <span className="text-lg text-foreground/80">/month</span>
+                      <span className="text-lg text-foreground/80">{t('pricing.perMonth')}</span>
                     </>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground/70 mt-2">
-                  Includes 7-day free trial
+                  {t('pricing.includesTrial')}
                 </p>
               </div>
             </CardHeader>
@@ -303,10 +298,10 @@ const Pricing = () => {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Loading...
+                    {t('common.loading')}
                   </>
                 ) : (
-                  `Subscribe for ${displayPrice}/month`
+                  t('pricing.subscribe', { price: displayPrice })
                 )}
               </Button>
 
@@ -318,15 +313,15 @@ const Pricing = () => {
                   disabled={loading}
                 >
                   <RotateCcw className="w-4 h-4 mr-2" />
-                  Restore Purchases
+                  {t('pricing.restorePurchases')}
                 </Button>
               )}
 
               <div className="space-y-3">
-                {features.map((feature, index) => (
-                  <div key={index} className="flex items-start gap-2">
+                {featureKeys.map((key) => (
+                  <div key={key} className="flex items-start gap-2">
                     <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                    <span className="text-sm">{feature}</span>
+                    <span className="text-sm">{t(`pricing.features.${key}`)}</span>
                   </div>
                 ))}
               </div>
@@ -338,21 +333,17 @@ const Pricing = () => {
         <div className="text-center mt-8 text-xs text-muted-foreground max-w-md mx-auto space-y-3">
           {isNative && (
             <p className="text-[10px] leading-relaxed">
-              {displayPrice}/month after 7-day free trial. Payment will be charged to your Apple ID account at the confirmation of purchase. 
-              Subscription automatically renews unless it is canceled at least 24 hours before 
-              the end of the current period. Your account will be charged for renewal within 
-              24 hours prior to the end of the current period. You can manage and cancel your 
-              subscriptions by going to your account settings on the App Store after purchase.
+              {t('pricing.appleDisclosure', { price: displayPrice })}
             </p>
           )}
-          <p className="text-[11px]">{displayPrice}/month after free trial. Cancel anytime.</p>
+          <p className="text-[11px]">{t('pricing.cancelDisclosure', { price: displayPrice })}</p>
           <div className="flex justify-center gap-4 mt-4">
             <Link to="/terms" className="text-primary hover:underline">
-              Terms of Use
+              {t('pricing.termsOfUse')}
             </Link>
             <span>•</span>
             <Link to="/privacy" className="text-primary hover:underline">
-              Privacy Policy
+              {t('onboarding.privacyPolicy')}
             </Link>
           </div>
         </div>

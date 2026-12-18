@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Users, Loader2, ChevronRight, Sparkles, SkipForward } from 'lucide-react';
 import { SOLO_CARDS } from '@/data/soloCards';
@@ -31,6 +32,7 @@ import { useSubscription } from '@/contexts/SubscriptionContext';
 
 const Gameplay = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('session');
   const [cards, setCards] = useState<CardType[]>([]);
@@ -80,7 +82,7 @@ const Gameplay = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast.error('Please sign in to get AI insights');
+        toast.error(t('gameplay.signInForInsights'));
         return;
       }
 
@@ -105,7 +107,7 @@ const Gameplay = () => {
       setPendingChoice(null);
     } catch (error) {
       console.error('Analysis error:', error);
-      toast.error('Failed to analyze response');
+      toast.error(t('gameplay.failedAnalysis'));
     } finally {
       setIsAnalyzing(false);
     }
@@ -187,7 +189,7 @@ const Gameplay = () => {
         .eq('is_active', true);
       
       if (error || !dbCards || dbCards.length === 0) {
-        toast.error('No cards available');
+        toast.error(t('gameplay.noCards'));
         navigate('/decks');
         return;
       }
@@ -219,7 +221,7 @@ const Gameplay = () => {
     }
     
     if (filteredCards.length === 0) {
-      toast.error('No cards available for this intensity');
+      toast.error(t('gameplay.noCardsIntensity'));
       navigate('/decks');
       return;
     }
@@ -363,7 +365,7 @@ const Gameplay = () => {
 
     if (sessionId) {
       if (!isHost) {
-        toast.error('Only host can advance');
+        toast.error(t('gameplay.hostOnly'));
         return;
       }
       // Trigger flip animation
@@ -397,7 +399,7 @@ const Gameplay = () => {
             setIsFlipping(false);
           }, 300);
         } else {
-          toast.info('No more cards in this session');
+          toast.info(t('gameplay.noMoreCards'));
         }
       }
     }
@@ -429,7 +431,7 @@ const Gameplay = () => {
       setShowPassScreen(true);
       setPendingNextIndex(nextIndex);
     } else {
-      toast.info('No more cards in this session');
+      toast.info(t('gameplay.noMoreCards'));
     }
   };
 
@@ -450,7 +452,7 @@ const Gameplay = () => {
     const newFavorites = toggleFavorite(currentCard.id, favorites);
     setFavorites(newFavorites);
     saveFavorites(newFavorites);
-    toast.success(newFavorites.includes(currentCard.id) ? 'Added to favorites' : 'Removed from favorites');
+    toast.success(newFavorites.includes(currentCard.id) ? t('gameplay.addedFavorites') : t('gameplay.removedFavorites'));
   };
 
   if (loading) {
@@ -458,7 +460,7 @@ const Gameplay = () => {
       <div className="min-h-screen bg-gradient-game flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-10 h-10 animate-spin text-crimson-glow" />
-          <p className="text-muted-foreground font-card text-lg">Loading your cards...</p>
+          <p className="text-muted-foreground font-card text-lg">{t('gameplay.loadingCards')}</p>
         </div>
       </div>
     );
@@ -468,9 +470,9 @@ const Gameplay = () => {
     return (
       <div className="min-h-screen bg-gradient-game flex items-center justify-center">
         <div className="glass rounded-2xl p-8 text-center">
-          <p className="text-foreground font-card text-xl mb-4">No cards available</p>
+          <p className="text-foreground font-card text-xl mb-4">{t('gameplay.noCards')}</p>
           <Button onClick={() => navigate('/decks')} variant="outline">
-            Choose Decks
+            {t('gameplay.chooseDecks')}
           </Button>
         </div>
       </div>
@@ -493,20 +495,20 @@ const Gameplay = () => {
             className="text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
-            Exit
+            {t('gameplay.exit')}
           </Button>
           
           {sessionId && (
             <div className="glass px-4 py-2 rounded-full flex items-center gap-2 border border-border/50">
               <Users className="w-4 h-4 text-crimson-glow" />
-              <span className="text-sm font-medium">{participants.length} Players</span>
+              <span className="text-sm font-medium">{t('gameplay.players', { count: participants.length })}</span>
             </div>
           )}
 
           {isCouplesLocal && (
             <div className="glass px-4 py-2 rounded-full flex items-center gap-2 border border-primary/30 bg-primary/5">
               <Users className="w-4 h-4 text-primary" />
-              <span className="text-sm font-semibold text-primary">{currentPlayerName}'s turn</span>
+              <span className="text-sm font-semibold text-primary">{t('gameplay.playerTurn', { name: currentPlayerName })}</span>
             </div>
           )}
           
@@ -516,7 +518,7 @@ const Gameplay = () => {
             {!sessionId && !isPremium && freeCardsRemaining > 0 && freeCardsRemaining < FREE_CARD_LIMIT && (
               <div className="glass px-3 py-2 rounded-full border border-primary/30 bg-primary/5">
                 <span className="text-xs font-medium text-primary">
-                  {freeCardsRemaining} free left
+                  {t('gameplay.freeLeft', { count: freeCardsRemaining })}
                 </span>
               </div>
             )}
@@ -541,7 +543,7 @@ const Gameplay = () => {
                   <Loader2 className="w-12 h-12 animate-spin text-crimson-glow" />
                   <Sparkles className="absolute -top-1 -right-1 w-5 h-5 text-gold animate-pulse" />
                 </div>
-                <p className="text-foreground font-card text-lg">Analyzing your response...</p>
+                <p className="text-foreground font-card text-lg">{t('gameplay.analyzingResponse')}</p>
               </div>
             </div>
           )}
@@ -567,13 +569,13 @@ const Gameplay = () => {
               
               if (isCouplesLocal) {
                 storeCouplesLocalResponse('Say it', 'Say it', responseText);
-                toast.success('Response submitted');
+                toast.success(t('gameplay.responseSubmitted'));
                 handleNext();
                 return;
               }
               
               const fullResponse = `I chose to say: "${responseText}"`;
-              toast.success('Response submitted');
+              toast.success(t('gameplay.responseSubmitted'));
               setPendingChoice({ choice: 'Say it', responseText: fullResponse, cardSubtype: 'say_sip_strip' });
             }}
             onChoice={async (choice) => {
@@ -606,7 +608,7 @@ const Gameplay = () => {
               // Store for couples local comparison and auto-advance
               if (isCouplesLocal) {
                 storeCouplesLocalResponse(choice, choiceLabel);
-                toast.success('Response submitted');
+                toast.success(t('gameplay.responseSubmitted'));
                 handleNext();
                 return;
               }
@@ -631,7 +633,7 @@ const Gameplay = () => {
                     couplesMode={isCouplesLocal}
                     onSubmitOnly={isCouplesLocal ? (text) => {
                       storeCouplesLocalResponse(undefined, undefined, text);
-                      toast.success('Response submitted');
+                      toast.success(t('gameplay.responseSubmitted'));
                       handleNext();
                     } : undefined}
                     onAnalysisComplete={(analysis, sentiment, themes) => {
@@ -667,8 +669,8 @@ const Gameplay = () => {
                     <Sparkles className="w-5 h-5 text-crimson-glow" />
                   </div>
                   <div>
-                    <p className="font-semibold text-foreground">Want deeper insights?</p>
-                    <p className="text-sm text-muted-foreground">AI can analyze your choice</p>
+                    <p className="font-semibold text-foreground">{t('gameplay.wantInsights')}</p>
+                    <p className="text-sm text-muted-foreground">{t('gameplay.aiCanAnalyze')}</p>
                   </div>
                 </div>
                 
@@ -679,7 +681,7 @@ const Gameplay = () => {
                     onClick={skipAnalysis}
                     className="flex-1 border-border/50 hover:border-muted-foreground/50"
                   >
-                    Skip
+                    {t('gameplay.skip')}
                   </Button>
                   <Button
                     onClick={() => {
@@ -689,7 +691,7 @@ const Gameplay = () => {
                     className="flex-1 bg-gradient-to-r from-crimson-vivid to-crimson-deep hover:from-crimson-glow hover:to-crimson-vivid btn-glow"
                   >
                     <Sparkles className="w-4 h-4 mr-2" />
-                    Get AI Insights
+                    {t('gameplay.getAiInsights')}
                   </Button>
                 </div>
               </div>
@@ -710,7 +712,7 @@ const Gameplay = () => {
               className="h-14 px-6 text-lg border-border/50 hover:border-muted-foreground/50 text-muted-foreground hover:text-foreground group"
             >
               <SkipForward className="w-5 h-5 mr-2 group-hover:translate-x-0.5 transition-transform" />
-              Skip
+              {t('gameplay.skip')}
             </Button>
             <Button 
               onClick={() => handleNext()} 
@@ -718,7 +720,7 @@ const Gameplay = () => {
               size="lg"
               className="h-14 px-8 text-lg bg-gradient-to-r from-crimson-vivid to-crimson-deep hover:from-crimson-glow hover:to-crimson-vivid btn-glow group"
             >
-              Next Card
+              {t('gameplay.nextCard')}
               <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
             </Button>
           </div>
@@ -768,15 +770,15 @@ const Gameplay = () => {
       <AlertDialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
         <AlertDialogContent className="bg-background border-border">
           <AlertDialogHeader>
-            <AlertDialogTitle>Exit Game?</AlertDialogTitle>
+            <AlertDialogTitle>{t('gameplay.exitTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to leave? Your current progress will be lost.
+              {t('gameplay.exitDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep Playing</AlertDialogCancel>
+            <AlertDialogCancel>{t('gameplay.keepPlaying')}</AlertDialogCancel>
             <AlertDialogAction onClick={() => navigate('/')}>
-              Exit Game
+              {t('gameplay.exitGame')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
